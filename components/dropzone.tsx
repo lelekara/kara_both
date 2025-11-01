@@ -11,7 +11,8 @@ interface DropzoneProps {
 
 export default function Dropzone({ evenementId }: DropzoneProps) {
   const [uploading, setUploading] = useState(false)
-  const [uploadedFiles, setUploadedFiles] = useState<string[]>([]) // État pour stocker les fichiers téléchargés
+  const [uploadedFiles, setUploadedFiles] = useState<string[]>([])
+  const [progress, setProgress] = useState(0) // Ajout du pourcentage
 
   const handleFiles = async (files: FileList | File[]) => {
     const options = {
@@ -33,9 +34,11 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
     }
 
     setUploading(true)
+    setProgress(0)
     try {
       const uploadedFileNames: string[] = []
-      for (const file of processedFiles) {
+      for (let i = 0; i < processedFiles.length; i++) {
+        const file = processedFiles[i];
         // Nettoyer le nom du fichier pour Supabase Storage
         const cleanName = file.name
           .normalize('NFD')
@@ -66,6 +69,7 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
           throw new Error('Erreur lors de l\'enregistrement en base');
         }
         uploadedFileNames.push(cleanName)
+        setProgress(Math.round(((i + 1) / processedFiles.length) * 100))
       }
       alert(`Fichiers téléchargés avec succès`)
       setUploadedFiles((prev) => [...prev, ...uploadedFileNames])
@@ -74,6 +78,7 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
       alert('Erreur lors du téléchargement des fichiers.')
     } finally {
       setUploading(false)
+      setProgress(0)
     }
   }
 
@@ -94,7 +99,7 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
         onClick={() => document.getElementById('fileInput')?.click()}
         disabled={uploading}
       >
-        {uploading ? 'Téléchargement...' : 'Choisir des photos'}
+        {uploading ? `Téléchargement... ${progress}%` : 'Choisir des photos'}
       </Button>
       <input
         id="fileInput"

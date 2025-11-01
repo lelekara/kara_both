@@ -12,9 +12,11 @@ interface ButtonDownloadProps {
 
 export default function ButtonDownload({ photos, eventName, className }: ButtonDownloadProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [progress, setProgress] = useState(0); // Ajout du pourcentage
 
   const downloadPhotosAsZip = async () => {
     setIsLoading(true);
+    setProgress(0);
     const zip = new JSZip();
     const folder = zip.folder("photos");
 
@@ -23,8 +25,8 @@ export default function ButtonDownload({ photos, eventName, className }: ButtonD
       return;
     }
 
-    for (const photo of photos) {
-      // Générer l'URL publique Supabase si ce n'est pas déjà une URL complète
+    for (let i = 0; i < photos.length; i++) {
+      const photo = photos[i];
       const isFullUrl = photo.url.startsWith('http');
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const url = isFullUrl
@@ -33,6 +35,7 @@ export default function ButtonDownload({ photos, eventName, className }: ButtonD
       const response = await fetch(url);
       const blob = await response.blob();
       folder.file(photo.url.split("/").pop() || "photo.jpg", blob);
+      setProgress(Math.round(((i + 1) / photos.length) * 100));
     }
 
     zip.generateAsync({ type: "blob" }).then((content) => {
@@ -43,7 +46,11 @@ export default function ButtonDownload({ photos, eventName, className }: ButtonD
       a.click();
       URL.revokeObjectURL(url);
       setIsLoading(false);
-    }).catch(() => setIsLoading(false));
+      setProgress(0);
+    }).catch(() => {
+      setIsLoading(false);
+      setProgress(0);
+    });
   };
 
   return (
@@ -55,7 +62,7 @@ export default function ButtonDownload({ photos, eventName, className }: ButtonD
     >
       <Download className={`w-10 h-10 mb-1 ${isLoading ? "animate-spin" : ""}`} />
       <span className="text-xs font-semibold leading-tight">
-        {isLoading ? "Préparation..." : "Tout télécharger"}
+        {isLoading ? `Préparation... ${progress}%` : "Tout télécharger"}
       </span>
     </Button>
   );

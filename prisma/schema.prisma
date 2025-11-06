@@ -23,6 +23,10 @@ model User {
   image         String?
   createdAt     DateTime
   updatedAt     DateTime
+  stripeCustomerId     String?   @unique @map("stripeCustomerId")
+  stripeSubscriptionId String?   @unique @map("stripeSubscriptionId")
+  stripePriceId        String?   @map("stripePriceId")
+  stripeCurrentPeriodEnd DateTime? @map("stripeCurrentPeriodEnd")
   sessions      Session[]
   accounts      Account[]
   photos   Photo[]
@@ -85,7 +89,7 @@ model Evenement {
   codeAcces   String?   // facultatif : code pour restreindre l’accès
   photos      Photo[]
   createdAt   DateTime  @default(now())
-
+  plan        String    @default("FREE") // (ex: "FREE" ou "PRO")
   user        User       @relation(fields: [userId], references: [id])
   userId      String
 }

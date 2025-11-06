@@ -4,7 +4,8 @@ import React, { useState } from 'react'
 import { Button } from './ui/button'
 import imageCompression from 'browser-image-compression'
 import { supabase } from '../lib/supabase'
-
+import { authClient } from '@/lib/auth-client' 
+import { toast } from 'sonner'
 interface DropzoneProps {
   evenementId: string
 }
@@ -12,37 +13,33 @@ interface DropzoneProps {
 export default function Dropzone({ evenementId }: DropzoneProps) {
   const [uploading, setUploading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<string[]>([])
-  const [progress, setProgress] = useState(0) // Ajout du pourcentage
+  const [progress, setProgress] = useState(0)
+  
+  // A. Récupérer l'utilisateur connecté
+  const { data: sessionData } = authClient.useSession()
+  const userId = sessionData?.user.id
 
   const handleFiles = async (files: FileList | File[]) => {
-    const options = {
-      maxWidthOrHeight: 1920,
-      maxSizeMB: 2, // optionnel, limite la taille finale
-      initialQuality: 0.8, // commence à 80% de qualité
-      useWebWorker: true,
-      fileType: 'image/jpeg', // force la conversion en JPEG
-      exifOrientation: undefined, // supprime les EXIF (undefined au lieu de null)
-    }
-
+    const options = { /* ... vos options de compression ... */ }
     const processedFiles = []
     for (const file of files) {
-      // Optionnel : ne traiter que les images
       if (!file.type.startsWith('image/')) continue
-
       const compressedFile = await imageCompression(file, options)
       processedFiles.push(compressedFile)
     }
 
     setUploading(true)
     setProgress(0)
+    
+    // On n'a plus besoin de l'appel /check-quota ici,
+    // l'API /save le fera pour chaque fichier.
+
     try {
       const uploadedFileNames: string[] = []
       for (let i = 0; i < processedFiles.length; i++) {
         const file = processedFiles[i];
-        // Nettoyer le nom du fichier pour Supabase Storage
-        const cleanName = file.name
-          .normalize('NFD')
-          .replace(/[^a-zA-Z0-9.\-_]/g, '_');
+        const cleanName = file.name.normalize('NFD').replace(/[^a-zA-Z0-9.\-_]/g, '_');
+        
         // 1. Upload vers Supabase Storage
         const { data, error } = await supabase.storage
           .from('uploads')
@@ -54,28 +51,43 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
         if (error) {
           throw error
         }
-        // 2. Enregistrement du chemin dans la DB via l'API
+        
+        // 2. Enregistrement en BDD via l'API /save
         const chemin = `/uploads/${evenementId}/${cleanName}`;
-        const res = await fetch('/api/photos/save', {
+        const res = await fetch('/api/photos/save', { // Utilise la route corrigée
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             url: chemin,
             evenementId,
-            // tu peux ajouter d'autres infos si besoin (nom, userId, etc)
+            userId: userId, // <-- B. Passer l'ID de l'utilisateur
           }),
         });
+        
+        const json = await res.json()
+
+        // C. Gérer l'erreur de quota
         if (!res.ok) {
-          throw new Error('Erreur lors de l\'enregistrement en base');
+          if (res.status === 403) { // 403 = Quota atteint
+            toast.error(json.message || "Quota de photos atteint.");
+            break; // Arrêter la boucle d'upload
+          } else {
+            throw new Error(json.message || "Erreur lors de l'enregistrement");
+          }
         }
+        
         uploadedFileNames.push(cleanName)
         setProgress(Math.round(((i + 1) / processedFiles.length) * 100))
       }
-      alert(`Fichiers téléchargés avec succès`)
+      
+      if(uploadedFileNames.length > 0) {
+        toast.success(`${uploadedFileNames.length} fichier(s) téléchargés avec succès !`)
+      }
+      
       setUploadedFiles((prev) => [...prev, ...uploadedFileNames])
     } catch (error: any) {
       console.error('Erreur lors du téléchargement :', error)
-      alert('Erreur lors du téléchargement des fichiers.')
+      toast.error(error.message || 'Erreur lors du téléchargement des fichiers.')
     } finally {
       setUploading(false)
       setProgress(0)
@@ -108,6 +120,14 @@ export default function Dropzone({ evenementId }: DropzoneProps) {
         multiple // Permettre la sélection de plusieurs fichiers
         className="hidden"
         onChange={handleFileChange}
+      />
+      <input
+        id="fileInput"
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleFileChange} // Et elle est utilisée ici (ligne 124)
       />
       <div className="mt-4">
         <h3 className="text-sm font-semibold">Fichiers téléchargés :</h3>

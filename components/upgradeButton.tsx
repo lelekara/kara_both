@@ -9,14 +9,14 @@ export default function UpgradeButton({ eventId }: { eventId: string }) {
     setIsLoading(true);
     
     // L'ID du produit/tarif de votre dashboard Stripe
-    const priceId = "price_1SOjxTPa0V5KvSUES0ThkgN4"; // <-- Votre Price ID
+    const priceId = "price_1SQUCpBL1vJKZ86JWYiZV19V"; 
     
     const response = await fetch('/api/stripe/create-checkout-session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
         priceId: priceId,
-        eventId: eventId // <-- Vous devez l'envoyer ici
+        eventId: eventId 
       }),
     });
 

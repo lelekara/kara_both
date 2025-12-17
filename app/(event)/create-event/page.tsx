@@ -49,9 +49,6 @@ export default function CreateEventPage() {
           toast.success("Événement créé avec succès!")
           redirect("/dashboard")
         })
-        .catch((error) => {
-          toast.error("Échec de la création de l'événement. Veuillez réessayer.")
-        })
     } catch (error) {
       toast.error("Échec de la création de l'événement. Veuillez réessayer.")
     }

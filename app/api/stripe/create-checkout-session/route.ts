@@ -59,8 +59,8 @@ export async function POST(request: Request) {
         price: priceId,
         quantity: 1,
       }],
-      success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/compte?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/compte?canceled=true`,
+      success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/payment/success`,
+      cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/payment/cancel`,
       
       // 7. C'EST L'ÉTAPE CLÉ : Transmettre les IDs au Webhook
       metadata: {

@@ -1,10 +1,11 @@
-import { Camera, LogOut } from "lucide-react";
+import { Aperture, LogOut } from "lucide-react";
 import Link from "next/link";
 import React from "react";
-import { Button, buttonVariants } from "./ui/button";
+import { Button } from "./ui/button";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ThemeToggle } from "./theme-toggle";
 
 export default async function NavBar() {
   const session = await auth.api.getSession({
@@ -12,20 +13,23 @@ export default async function NavBar() {
   });
 
   return (
-    <nav className="bg-gradient-to-r from-orange-50 via-white to-pink-50 border-b px-4 shadow-sm">
-      <div className="flex items-center justify-between mx-auto max-w-5xl h-16">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2 group transition-transform hover:scale-105"
+          className="group flex items-center gap-2.5"
+          aria-label="KaraBooth accueil"
         >
- 
-            <Camera className="h-7 w-7" />
-
-          <span className="font-extrabold text-lg bg-gradient-to-r from-orange-500 via-pink-500 to-yellow-400 bg-clip-text text-transparent group-hover:drop-shadow-lg transition-all">
-            KaraBooth
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-transform group-hover:-rotate-6">
+            <Aperture className="h-5 w-5" />
+          </span>
+          <span className="text-lg font-semibold tracking-tight">
+            Kara<span className="text-primary">Booth</span>
           </span>
         </Link>
-        <div className="flex gap-3">
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           {session ? (
             <form
               action={async () => {
@@ -35,38 +39,33 @@ export default async function NavBar() {
                 });
                 redirect("/sign-in");
               }}
-              className="flex gap-3"
+              className="flex items-center gap-2 sm:gap-3"
             >
               <Link
                 href="/dashboard"
-                className="inline-flex items-center rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 px-5 py-2 text-base font-semibold text-white shadow-lg hover:scale-105 transition-transform
-                  sm:px-5 sm:py-2
-                  px-3 py-1 text-sm
-                "
+                className="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
               >
-                Dashboard
+                Tableau de bord
               </Link>
               <Button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-400 to-pink-400 text-white font-semibold shadow hover:scale-105 transition-transform
-                  sm:px-5 sm:py-2
-                  px-3 py-1 text-sm
-                "
+                variant="ghost"
+                className="h-9 rounded-full px-3 text-sm text-muted-foreground hover:text-foreground"
               >
-                <LogOut className="h-5 w-5" />
-                Déconnexion
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Déconnexion</span>
               </Button>
             </form>
           ) : (
             <Link
               href="/sign-in"
-              className="inline-flex items-center rounded-xl border-2 border-orange-200 bg-white px-5 py-2 text-base font-semibold text-orange-500 shadow hover:bg-orange-50 hover:scale-105 transition-transform"
+              className="inline-flex h-9 items-center justify-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
             >
               Connexion
             </Link>
           )}
         </div>
       </div>
-    </nav>
+    </header>
   );
 }
